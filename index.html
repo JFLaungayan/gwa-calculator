@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GWA Calculator</title>
+<style>
+  :root{
+    --bg:#0f1216; --panel:#171b21; --panel2:#1e232b; --border:#2a3038;
+    --text:#e8ebf0; --muted:#9aa4b2; --accent:#4f8cff; --accent2:#7c5cff;
+    --pass:#2ecc71; --fail:#ff5c5c; --warn:#ffb020;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    background:linear-gradient(180deg,#0f1216,#12161c 40%,#0f1216);
+    color:var(--text); padding:24px 16px 80px;
+  }
+  h1{
+    text-align:center; font-size:1.6rem; margin:0 0 4px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .subtitle{text-align:center; color:var(--muted); font-size:.85rem; margin-bottom:18px;}
+  .wrap{max-width:1400px; margin:0 auto;}
+
+  /* Mode toggle */
+  .mode-toggle{
+    display:flex; justify-content:center; gap:8px; margin-bottom:20px; flex-wrap:wrap;
+  }
+  .mode-btn{
+    border:1px solid var(--border); background:var(--panel); color:var(--muted);
+    padding:9px 16px; border-radius:10px; font-size:.85rem; font-weight:700; cursor:pointer;
+    transition:.15s;
+  }
+  .mode-btn:hover{ color:var(--text); }
+  .mode-btn.active{
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    color:#fff; border-color:transparent;
+  }
+
+  .years{display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px; margin-bottom:24px;}
+  .year-card{background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:14px;}
+  .year-title{font-weight:700; font-size:1.05rem; letter-spacing:.3px;}
+  .sem-card{background:var(--panel2); border:1px solid var(--border); border-radius:10px; padding:10px;}
+  .sem-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;}
+  .sem-head h3{margin:0; font-size:.85rem; color:var(--muted); text-transform:uppercase; letter-spacing:.6px;}
+  .btn{
+    border:none; border-radius:7px; padding:6px 10px; font-size:.75rem; cursor:pointer;
+    background:var(--accent); color:#fff; font-weight:600; transition:.15s;
+  }
+  .btn:hover{filter:brightness(1.15);}
+  .btn.secondary{background:#2a3038; color:var(--text);}
+  .btn.tiny{padding:3px 7px; font-size:.7rem;}
+  .btn.danger{background:#3a1f22; color:#ff8888;}
+  table{width:100%; border-collapse:collapse; font-size:.78rem;}
+  th,td{padding:5px 4px; text-align:center; border-bottom:1px solid var(--border);}
+  th{color:var(--muted); font-weight:600; font-size:.68rem; text-transform:uppercase;}
+  td input{
+    width:100%; background:#11151a; border:1px solid var(--border); color:var(--text);
+    border-radius:5px; padding:4px 3px; font-size:.78rem; text-align:center;
+  }
+  td input.subject-input{text-align:left; padding-left:6px;}
+  .status-pass{color:var(--pass); font-weight:700;}
+  .status-fail{color:var(--fail); font-weight:700;}
+  .status-none{color:var(--muted);}
+  .row-actions{width:26px;}
+  .paste-box{margin-top:8px;}
+  .paste-box textarea{
+    width:100%; min-height:70px; background:#11151a; border:1px dashed var(--border);
+    color:var(--text); border-radius:8px; padding:8px; font-size:.75rem; resize:vertical;
+    font-family:ui-monospace,Menlo,Consolas,monospace;
+  }
+  .paste-actions{display:flex; gap:6px; margin-top:6px;}
+  .sem-summary{display:flex; justify-content:space-between; margin-top:8px; font-size:.8rem; color:var(--muted);}
+  .sem-summary b{color:var(--text);}
+  .toggle-paste{margin-left:6px;}
+  .hint{color:var(--muted); font-size:.68rem; margin-top:4px; line-height:1.4;}
+  .summary{background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:20px; overflow-x:auto;}
+  .summary h2{margin-top:0; font-size:1.1rem;}
+  .summary table{min-width:700px;}
+  .final{
+    background:linear-gradient(135deg,var(--accent),var(--accent2)); border-radius:14px;
+    padding:20px; text-align:center;
+  }
+  .final .label{font-size:.85rem; opacity:.85; margin-bottom:4px;}
+  .final .value{font-size:2.4rem; font-weight:800;}
+  .top-actions{display:flex; justify-content:center; gap:10px; margin-bottom:20px; flex-wrap:wrap;}
+  .badge{
+    display:inline-block; padding:2px 8px; border-radius:20px; font-size:.68rem; font-weight:700;
+    margin-top:4px; letter-spacing:.2px;
+  }
+  .badge.presidents{background:#3a2a00; color:#ffd166;}
+  .badge.university{background:#1f2f4a; color:#7fb8ff;}
+  .badge.college{background:#1f3a2a; color:#7fffa8;}
+  .badge.deans{background:#2a1f3a; color:#c99bff;}
+  .badge.none{background:#2a2a2a; color:#888;}
+  .settings-panel{
+    background:var(--panel); border:1px solid var(--border); border-radius:12px;
+    padding:14px; margin-bottom:20px; display:none;
+  }
+  .settings-panel.open{display:block;}
+  .settings-panel h3{margin:0 0 10px; font-size:.95rem;}
+  .settings-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px;}
+  .settings-grid label{display:flex; flex-direction:column; gap:4px; font-size:.75rem; color:var(--muted);}
+  .settings-grid input{
+    background:#11151a; border:1px solid var(--border); color:var(--text); border-radius:7px;
+    padding:6px 8px; font-size:.85rem;
+  }
+  .settings-note{color:var(--muted); font-size:.7rem; margin-top:10px; line-height:1.5;}
+  .presidents-banner{
+    background:linear-gradient(135deg,#3a2a00,#4a3400); border:1px solid #ffd166;
+    border-radius:12px; padding:14px 18px; margin-bottom:20px; text-align:center;
+    color:#ffd166; font-weight:700; font-size:.95rem;
+  }
+  .quick-wrap{max-width:620px; margin:0 auto;}
+  .quick-wrap .sem-card{padding:16px;}
+  .quick-final{
+    background:linear-gradient(135deg,var(--accent),var(--accent2)); border-radius:14px;
+    padding:18px; text-align:center; margin-bottom:16px;
+  }
+  .quick-final .label{font-size:.8rem; opacity:.85; margin-bottom:4px;}
+  .quick-final .value{font-size:2.1rem; font-weight:800;}
+  .hidden{display:none !important;}
+  ::placeholder{color:#556; opacity:.7;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎓 GWA Calculator</h1>
+  <p class="subtitle">Quick-check a single semester, or track 1st Year → 4th Year</p>
+
+  <div class="mode-toggle">
+    <button class="mode-btn" id="modeQuickBtn">📝 Quick Semester</button>
+    <button class="mode-btn" id="modeFullBtn">📚 Full Tracker (1st–4th Year)</button>
+  </div>
+
+  <div class="top-actions">
+    <button class="btn secondary" id="resetBtn">🗑 Reset</button>
+    <button class="btn secondary" id="exportBtn">⬇ Export JSON</button>
+    <label class="btn secondary" style="cursor:pointer;">
+      ⬆ Import JSON
+      <input type="file" id="importFile" accept="application/json" style="display:none;">
+    </label>
+    <button class="btn secondary" id="settingsBtn">🏅 Honors Cutoffs</button>
+  </div>
+
+  <div class="settings-panel" id="settingsPanel">
+    <h3>Academic Honors Cutoffs (semestral GWA, lower = better)</h3>
+    <div class="settings-grid">
+      <label>University Scholar (max GWA)
+        <input type="number" step="0.001" id="thUniversity">
+      </label>
+      <label>College Scholar (max GWA)
+        <input type="number" step="0.001" id="thCollege">
+      </label>
+    </div>
+    <div class="settings-note">
+      Per CLSU policy: University Scholar = GWA 1.00–1.45, College Scholar = GWA 1.451–1.75, no failing grade
+      in that semester. President's Lister isn't a per-semester GWA tier — it's awarded to students who earn
+      University Scholar standing 3 times, and only applies in the Full Tracker view once that's reached.
+    </div>
+  </div>
+
+  <!-- QUICK SEMESTER MODE -->
+  <div id="quickSection" class="quick-wrap hidden"></div>
+
+  <!-- FULL YEAR MODE -->
+  <div id="fullSection" class="hidden">
+    <div id="presidentsBanner"></div>
+    <div class="years" id="yearsContainer"></div>
+    <div class="summary">
+      <h2>📊 GWA Summary</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Year</th><th>1st Sem GWA</th><th>1st Sem Honor</th>
+            <th>2nd Sem GWA</th><th>2nd Sem Honor</th><th>Yearly GWA</th>
+          </tr>
+        </thead>
+        <tbody id="summaryBody"></tbody>
+      </table>
+    </div>
+    <div class="final">
+      <div class="label">FINAL GWA (1st Year – 4th Year)</div>
+      <div class="value" id="finalGwa">N/A</div>
+      <div id="finalBadge" style="margin-top:8px; font-size:.85rem;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- Shared helpers ----------
+function blankRow(){ return { subject:"", units:null, grade:null }; }
+
+const THRESHOLDS_KEY = "gwa_calc_thresholds_v1";
+function defaultThresholds(){ return { university:1.45, college:1.75 }; }
+let thresholds = loadThresholds() || defaultThresholds();
+function loadThresholds(){
+  try{ const raw = localStorage.getItem(THRESHOLDS_KEY); return raw ? JSON.parse(raw) : null; }catch(e){ return null; }
+}
+function saveThresholds(){ try{ localStorage.setItem(THRESHOLDS_KEY, JSON.stringify(thresholds)); }catch(e){} }
+
+function getAchievement(gwa, hasFailingGrade, hasRows){
+  if(!hasRows || gwa===null) return null;
+  if(hasFailingGrade) return {key:"none", label:"No honor — has a failing grade", reason:true};
+  if(gwa <= thresholds.university) return {key:"university", label:"University Scholar"};
+  if(gwa <= thresholds.college) return {key:"college", label:"College Scholar"};
+  return {key:"none", label:`No honor — GWA above ${thresholds.college.toFixed(3)} cutoff`, reason:true};
+}
+function badgeHtml(achievement){
+  if(!achievement) return `<span class="badge none">No grades yet</span>`;
+  if(achievement.reason) return `<span class="badge none">${achievement.label}</span>`;
+  return `<span class="badge ${achievement.key}">🏅 ${achievement.label}</span>`;
+}
+
+// ---------- Paste Parser ----------
+const IGNORE_WORDS = new Set([
+  "PASSED","FAILED","INC","INCOMPLETE","IP","IN PROGRESS","ONGOING","DROPPED",
+  "WITHDRAWN","N/A","NA","-","—","",
+  "FINAL GRADE","MIDTERM GRADE","TENTATIVE GRADE","OFFICIAL GRADE","UNOFFICIAL GRADE",
+  "NO.","NO","SUBJECT","SUBJECTS","UNITS","GRADE","REMARKS","STATUS"
+]);
+const JUNK_LINE_PATTERNS = [
+  /^home$/i, /registration form/i, /view grades/i, /preregistration/i,
+  /^enrollment$/i, /online prtf/i, /application for graduation/i, /^list$/i,
+  /^grades$/i, /grade details/i, /records-in-charge/i, /for verification/i,
+  /please contact/i, /^\d+(st|nd|rd|th)\s+semester/i,
+  /^(january|february|march|april|may|june|july|august|september|october|november|december),?\s+\d{1,2},?\s+\d{4}$/i
+];
+const NUM_RE = /^\d+(\.\d+)?$/;
+
+function parsePastedText(text){
+  const lines = text.split(/\n/);
+  const rows = [];
+  for(let rawLine of lines){
+    let line = rawLine.replace(/\r/g,"").trim();
+    if(!line) continue;
+    if(JUNK_LINE_PATTERNS.some(re=>re.test(line))) continue;
+
+    let tokens;
+    if(line.includes("\t")){ tokens = line.split("\t"); }
+    else { tokens = line.split(/\s{2,}/); }
+    tokens = tokens.map(t=>t.trim()).filter(t=>t!=="");
+    tokens = tokens.filter(t=>!IGNORE_WORDS.has(t.toUpperCase()));
+    if(tokens.length===0) continue;
+
+    if(tokens.length>=3 && /^\d{1,3}\.?$/.test(tokens[0])){
+      tokens = tokens.slice(1);
+    }
+
+    let subject="", units=null, grade=null;
+
+    if(tokens.length===1){
+      let m = line.match(/^(.*\S)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s*$/);
+      if(m){ subject = m[1]; units = parseFloat(m[2]); grade = parseFloat(m[3]); }
+      else {
+        m = line.match(/^(.*\S)\s+(\d+(?:\.\d+)?)\s*$/);
+        if(m){ subject = m[1]; units = parseFloat(m[2]); }
+        else if(/\d/.test(tokens[0])){ subject = tokens[0]; }
+        else { continue; }
+      }
+    } else {
+      const last = tokens[tokens.length-1];
+      const secondLast = tokens[tokens.length-2];
+      if(NUM_RE.test(last) && secondLast && NUM_RE.test(secondLast)){
+        units = parseFloat(secondLast); grade = parseFloat(last);
+        subject = tokens.slice(0, tokens.length-2).join(" ");
+      } else if(NUM_RE.test(last)){
+        units = parseFloat(last);
+        subject = tokens.slice(0, tokens.length-1).join(" ");
+      } else {
+        subject = tokens.join(" ");
+      }
+    }
+
+    subject = subject.replace(/\s{2,}/g," ").trim();
+    if(units===null || isNaN(units)) units = 3;
+    if(grade!==null && isNaN(grade)) grade = null;
+    if(!subject) continue;
+
+    rows.push({ subject, units, grade });
+  }
+  return rows;
+}
+
+// ---------- Calculations ----------
+function computeSemester(sem){
+  let totalUnits=0, totalWP=0, hasFailingGrade=false, hasRows=false;
+  const rowsCalc = sem.rows.map(r=>{
+    const hasUnits = r.units!==null && r.units!=="" && !isNaN(r.units);
+    const hasGrade = r.grade!==null && r.grade!=="" && !isNaN(r.grade);
+    let wp = 0, status = "—";
+    if(hasUnits && hasGrade){
+      wp = r.units * r.grade;
+      status = r.grade <= 3 ? "PASSED" : "FAILED";
+      totalUnits += Number(r.units);
+      totalWP += wp;
+      hasRows = true;
+      if(r.grade > 3) hasFailingGrade = true;
+    }
+    return {...r, wp, status};
+  });
+  const gwa = totalUnits>0 ? (totalWP/totalUnits) : null;
+  const achievement = getAchievement(gwa, hasFailingGrade, hasRows);
+  return { rowsCalc, totalUnits, totalWP, gwa, hasFailingGrade, hasRows, achievement };
+}
+
+// ---------- Mode / global state ----------
+const MODE_KEY = "gwa_calc_mode_v1";
+let mode = localStorage.getItem(MODE_KEY) || "quick";
+
+// Quick semester state
+const QUICK_KEY = "gwa_calc_quick_state_v1";
+function defaultQuickState(){ return { rows: Array.from({length:6}, blankRow) }; }
+let quickState = loadQuick() || defaultQuickState();
+function loadQuick(){
+  try{ const raw = localStorage.getItem(QUICK_KEY); return raw ? JSON.parse(raw) : null; }catch(e){ return null; }
+}
+function saveQuick(){ try{ localStorage.setItem(QUICK_KEY, JSON.stringify(quickState)); }catch(e){} }
+
+// Full year state
+const YEARS = ["1st Year","2nd Year","3rd Year","4th Year"];
+const STORAGE_KEY = "gwa_calc_state_v1";
+function defaultState(){
+  const st = [];
+  for(let y=0;y<4;y++){
+    st.push([
+      { rows: Array.from({length:6}, blankRow) },
+      { rows: Array.from({length:6}, blankRow) }
+    ]);
+  }
+  return st;
+}
+let state = loadState() || defaultState();
+function loadState(){
+  try{ const raw = localStorage.getItem(STORAGE_KEY); return raw ? JSON.parse(raw) : null; }catch(e){ return null; }
+}
+function saveState(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){} }
+
+// ---------- Shared row/table/paste builder ----------
+// Builds a full sem-card element (table + summary + badge + paste box) for a given
+// sem object, wired to a save+rerender callback.
+function buildSemCard({ sem, semResult, headingHtml, onChange }){
+  const semCard = document.createElement("div");
+  semCard.className = "sem-card";
+
+  const head = document.createElement("div");
+  head.className = "sem-head";
+  head.innerHTML = headingHtml;
+  const headBtns = document.createElement("div");
+  const addRowBtn = document.createElement("button");
+  addRowBtn.className = "btn tiny secondary";
+  addRowBtn.textContent = "+ Row";
+  addRowBtn.onclick = ()=>{ sem.rows.push(blankRow()); onChange(); };
+  const pasteBtn = document.createElement("button");
+  pasteBtn.className = "btn tiny toggle-paste";
+  pasteBtn.textContent = "📋 Paste";
+  pasteBtn.onclick = ()=>{
+    const box = semCard.querySelector(".paste-box");
+    box.style.display = box.style.display==="none" ? "block":"none";
+  };
+  headBtns.appendChild(addRowBtn);
+  headBtns.appendChild(pasteBtn);
+  head.appendChild(headBtns);
+  semCard.appendChild(head);
+
+  const table = document.createElement("table");
+  table.innerHTML = `<thead><tr>
+    <th>#</th><th style="text-align:left;">Subject</th><th>Units</th><th>Grade</th><th>Status</th><th></th>
+  </tr></thead>`;
+  const tbody = document.createElement("tbody");
+
+  sem.rows.forEach((row, rIdx)=>{
+    const calc = semResult.rowsCalc[rIdx];
+    const tr = document.createElement("tr");
+
+    const tdNo = document.createElement("td");
+    tdNo.textContent = rIdx+1;
+    tr.appendChild(tdNo);
+
+    const tdSubj = document.createElement("td");
+    const subjInput = document.createElement("input");
+    subjInput.className = "subject-input";
+    subjInput.value = row.subject || "";
+    subjInput.placeholder = "Subject";
+    subjInput.oninput = ()=>{ row.subject = subjInput.value; onChange(false); };
+    tdSubj.appendChild(subjInput);
+    tr.appendChild(tdSubj);
+
+    const tdUnits = document.createElement("td");
+    const unitsInput = document.createElement("input");
+    unitsInput.type = "number"; unitsInput.step="0.5"; unitsInput.min="0";
+    unitsInput.value = row.units===null? "": row.units;
+    unitsInput.placeholder = "0";
+    unitsInput.oninput = ()=>{ row.units = unitsInput.value===""? null: parseFloat(unitsInput.value); onChange(); };
+    tdUnits.appendChild(unitsInput);
+    tr.appendChild(tdUnits);
+
+    const tdGrade = document.createElement("td");
+    const gradeInput = document.createElement("input");
+    gradeInput.type = "number"; gradeInput.step="0.25"; gradeInput.min="1"; gradeInput.max="5";
+    gradeInput.value = row.grade===null? "": row.grade;
+    gradeInput.placeholder = "—";
+    gradeInput.oninput = ()=>{ row.grade = gradeInput.value===""? null: parseFloat(gradeInput.value); onChange(); };
+    tdGrade.appendChild(gradeInput);
+    tr.appendChild(tdGrade);
+
+    const tdStatus = document.createElement("td");
+    tdStatus.textContent = calc.status;
+    tdStatus.className = calc.status==="PASSED"?"status-pass":calc.status==="FAILED"?"status-fail":"status-none";
+    tr.appendChild(tdStatus);
+
+    const tdAction = document.createElement("td");
+    tdAction.className = "row-actions";
+    const delBtn = document.createElement("button");
+    delBtn.className = "btn tiny danger";
+    delBtn.textContent = "✕";
+    delBtn.onclick = ()=>{ sem.rows.splice(rIdx,1); onChange(); };
+    tdAction.appendChild(delBtn);
+    tr.appendChild(tdAction);
+
+    tbody.appendChild(tr);
+  });
+
+  table.appendChild(tbody);
+  semCard.appendChild(table);
+
+  const summary = document.createElement("div");
+  summary.className = "sem-summary";
+  summary.innerHTML = `<span>Units: <b>${semResult.totalUnits}</b></span>`;
+  semCard.appendChild(summary);
+
+  const pasteBox = document.createElement("div");
+  pasteBox.className = "paste-box";
+  pasteBox.style.display = "none";
+  pasteBox.innerHTML = `
+    <textarea placeholder="Paste rows here — e.g.\nCOMSCI 1100\t3\t2.25\nMATH 1100\t3\t3.0\n(also works if copied straight from Excel/Sheets/Google Classroom)"></textarea>
+    <div class="paste-actions">
+      <button class="btn tiny">✅ Parse & Add</button>
+      <button class="btn tiny secondary">Replace All</button>
+    </div>
+    <div class="hint">Auto-detects Subject / Units / Grade from tabs, multi-spaces, or plain text. Extra columns like "PASSED" or row numbers are ignored automatically.</div>
+  `;
+  const ta = pasteBox.querySelector("textarea");
+  const [parseAddBtn, replaceBtn] = pasteBox.querySelectorAll("button");
+  parseAddBtn.onclick = ()=>{
+    const parsed = parsePastedText(ta.value);
+    if(parsed.length===0){ alert("Couldn't detect any rows. Try pasting Subject, Units, Grade columns."); return; }
+    sem.rows = sem.rows.filter(r=>r.subject || r.units || r.grade);
+    sem.rows.push(...parsed);
+    ta.value = "";
+    onChange();
+  };
+  replaceBtn.onclick = ()=>{
+    const parsed = parsePastedText(ta.value);
+    if(parsed.length===0){ alert("Couldn't detect any rows. Try pasting Subject, Units, Grade columns."); return; }
+    sem.rows = parsed;
+    ta.value = "";
+    onChange();
+  };
+  semCard.appendChild(pasteBox);
+
+  return semCard;
+}
+
+// ---------- Quick mode rendering ----------
+const quickSection = document.getElementById("quickSection");
+function renderQuick(){
+  quickSection.innerHTML = "";
+  const semResult = computeSemester(quickState);
+
+  const finalBox = document.createElement("div");
+  finalBox.className = "quick-final";
+  finalBox.innerHTML = `
+    <div class="label">SEMESTER GWA</div>
+    <div class="value">${semResult.gwa!==null? semResult.gwa.toFixed(4):"N/A"}</div>
+    <div style="margin-top:8px; font-size:.85rem;">${semResult.hasRows ? badgeHtml(semResult.achievement) : ""}</div>
+  `;
+  quickSection.appendChild(finalBox);
+
+  const card = buildSemCard({
+    sem: quickState,
+    semResult,
+    headingHtml: `<h3>Current Semester</h3>`,
+    onChange: ()=>{ saveQuick(); renderQuick(); }
+  });
+  quickSection.appendChild(card);
+}
+
+// ---------- Full mode rendering ----------
+const yearsContainer = document.getElementById("yearsContainer");
+function computeAll(){ return state.map(year => year.map(sem => computeSemester(sem))); }
+
+function renderFull(){
+  const results = computeAll();
+  yearsContainer.innerHTML = "";
+
+  state.forEach((year, yIdx)=>{
+    const card = document.createElement("div");
+    card.className = "year-card";
+    const title = document.createElement("div");
+    title.className = "year-title";
+    title.textContent = YEARS[yIdx];
+    card.appendChild(title);
+
+    year.forEach((sem, sIdx)=>{
+      const semResult = results[yIdx][sIdx];
+      const semCard = buildSemCard({
+        sem, semResult,
+        headingHtml: `<h3>${sIdx===0?"1st":"2nd"} Semester</h3>`,
+        onChange: ()=>{ saveState(); renderFull(); }
+      });
+      card.appendChild(semCard);
+    });
+
+    yearsContainer.appendChild(card);
+  });
+
+  renderSummary(results);
+}
+
+function renderSummary(results){
+  const body = document.getElementById("summaryBody");
+  body.innerHTML = "";
+  let sumWP=0, sumUnits=0;
+
+  results.forEach((year, yIdx)=>{
+    const s1 = year[0], s2 = year[1];
+    const yearlyUnits = s1.totalUnits + s2.totalUnits;
+    const yearlyWP = s1.totalWP + s2.totalWP;
+    const yearlyGwa = yearlyUnits>0 ? yearlyWP/yearlyUnits : null;
+    sumWP += yearlyWP; sumUnits += yearlyUnits;
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td style="text-align:left;">${YEARS[yIdx]}</td>
+      <td>${s1.gwa!==null? s1.gwa.toFixed(4):"N/A"}</td>
+      <td>${s1.hasRows ? badgeHtml(s1.achievement) : "—"}</td>
+      <td>${s2.gwa!==null? s2.gwa.toFixed(4):"N/A"}</td>
+      <td>${s2.hasRows ? badgeHtml(s2.achievement) : "—"}</td>
+      <td><b>${yearlyGwa!==null? yearlyGwa.toFixed(4):"N/A"}</b></td>
+    `;
+    body.appendChild(tr);
+  });
+
+  const finalGwa = sumUnits>0 ? sumWP/sumUnits : null;
+  document.getElementById("finalGwa").textContent = finalGwa!==null? finalGwa.toFixed(4) : "N/A";
+
+  const anyFailingEver = results.some(year => year.some(sem => sem.hasFailingGrade));
+  const finalAchievement = getAchievement(finalGwa, anyFailingEver, sumUnits>0);
+  const finalBadgeEl = document.getElementById("finalBadge");
+  if(finalBadgeEl){
+    finalBadgeEl.innerHTML = finalGwa!==null
+      ? `Estimated standing: ${badgeHtml(finalAchievement)}`
+      : "";
+  }
+
+  const usCount = results.flat().filter(sem => sem.achievement && sem.achievement.key==="university").length;
+  const banner = document.getElementById("presidentsBanner");
+  if(usCount >= 3){
+    banner.innerHTML = `<div class="presidents-banner">🏆 President's Lister — earned University Scholar standing ${usCount} times</div>`;
+  } else if(usCount > 0){
+    banner.innerHTML = `<div class="presidents-banner" style="opacity:.6;">🎯 University Scholar × ${usCount} — ${3-usCount} more semester${3-usCount===1?"":"s"} of University Scholar for President's Lister</div>`;
+  } else {
+    banner.innerHTML = "";
+  }
+}
+
+// ---------- Mode switching ----------
+const modeQuickBtn = document.getElementById("modeQuickBtn");
+const modeFullBtn = document.getElementById("modeFullBtn");
+const quickSectionEl = document.getElementById("quickSection");
+const fullSectionEl = document.getElementById("fullSection");
+
+function applyMode(){
+  localStorage.setItem(MODE_KEY, mode);
+  if(mode==="quick"){
+    modeQuickBtn.classList.add("active");
+    modeFullBtn.classList.remove("active");
+    quickSectionEl.classList.remove("hidden");
+    fullSectionEl.classList.add("hidden");
+    renderQuick();
+  } else {
+    modeFullBtn.classList.add("active");
+    modeQuickBtn.classList.remove("active");
+    fullSectionEl.classList.remove("hidden");
+    quickSectionEl.classList.add("hidden");
+    renderFull();
+  }
+}
+modeQuickBtn.onclick = ()=>{ mode = "quick"; applyMode(); };
+modeFullBtn.onclick = ()=>{ mode = "full"; applyMode(); };
+
+// ---------- Top actions (mode-aware) ----------
+document.getElementById("resetBtn").onclick = ()=>{
+  if(mode==="quick"){
+    if(confirm("Clear this semester's grades? This can't be undone.")){
+      quickState = defaultQuickState();
+      saveQuick(); renderQuick();
+    }
+  } else {
+    if(confirm("Clear all entered grades (1st–4th year)? This can't be undone.")){
+      state = defaultState();
+      saveState(); renderFull();
+    }
+  }
+};
+document.getElementById("exportBtn").onclick = ()=>{
+  const payload = mode==="quick" ? { mode:"quick", data: quickState } : { mode:"full", data: state };
+  const blob = new Blob([JSON.stringify(payload,null,2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = mode==="quick" ? "gwa_semester.json" : "gwa_full_data.json"; a.click();
+  URL.revokeObjectURL(url);
+};
+document.getElementById("importFile").onchange = (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const parsed = JSON.parse(reader.result);
+      // Support both the new {mode,data} wrapper and legacy raw exports
+      if(parsed && parsed.mode && parsed.data){
+        if(parsed.mode==="quick"){ quickState = parsed.data; mode="quick"; saveQuick(); }
+        else { state = parsed.data; mode="full"; saveState(); }
+      } else if(Array.isArray(parsed)){
+        state = parsed; mode = "full"; saveState(); // legacy full-year export
+      } else if(parsed && parsed.rows){
+        quickState = parsed; mode = "quick"; saveQuick(); // legacy quick export
+      } else {
+        alert("Unrecognized file format."); return;
+      }
+      applyMode();
+    }catch(err){ alert("Invalid file."); }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+};
+
+// ---------- Settings panel wiring ----------
+const settingsBtn = document.getElementById("settingsBtn");
+const settingsPanel = document.getElementById("settingsPanel");
+const thUniversity = document.getElementById("thUniversity");
+const thCollege = document.getElementById("thCollege");
+
+function syncThresholdInputs(){
+  thUniversity.value = thresholds.university;
+  thCollege.value = thresholds.college;
+}
+syncThresholdInputs();
+
+settingsBtn.onclick = ()=>{ settingsPanel.classList.toggle("open"); };
+
+[[thUniversity,"university"],[thCollege,"college"]]
+  .forEach(([el,key])=>{
+    el.oninput = ()=>{
+      const val = parseFloat(el.value);
+      thresholds[key] = isNaN(val) ? thresholds[key] : val;
+      saveThresholds();
+      applyMode();
+    };
+  });
+
+// ---------- Init ----------
+applyMode();
+</script>
+</body>
+</html>
